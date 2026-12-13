@@ -1,0 +1,10 @@
+.cache/
+site/vendor/
+site/data/sky.jpg
+site/data/uttara.json
+evidence*/
+input/
+frames/
+*.mp4
+*.wav
+Uttara-Northern-Light.html

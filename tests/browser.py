@@ -1,0 +1,52 @@
+import json, os, pathlib, sys
+from playwright.sync_api import sync_playwright
+url=os.environ.get('UTTARA_URL','http://127.0.0.1:8783/')
+offline=url.startswith('file:')
+if not offline and not url.endswith('/'):url+='/'
+out=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else 'evidence');out.mkdir(parents=True,exist_ok=True)
+with sync_playwright() as pw:
+    args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+    chromium=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),headless=True,chromium_sandbox=True,args=args)
+    record={}
+    for label,(w,h) in [('desktop',(1280,720)),('phone',(390,844))]:
+        page=chromium.new_page(viewport={'width':w,'height':h},is_mobile=label=='phone',has_touch=label=='phone',reduced_motion='reduce')
+        messages=[]
+        page.on('pageerror',lambda e:messages.append(str(e)))
+        page.on('console',lambda e:messages.append(e.text) if e.type=='error' else None)
+        if offline:
+            import re
+            page.route(re.compile(r'^https?://'),lambda route:route.abort())
+        page.goto(url+'?capture=1',timeout=160000)
+        page.wait_for_function('window.uttara || (!document.querySelector("#status").hidden && document.querySelector("#status").textContent.includes("could not"))',timeout=160000)
+        assert page.evaluate('!!window.uttara'),messages
+        assert not messages,messages
+        for t in ([0,8,18,28,39.96] if label=='desktop' else [18]):
+            page.evaluate('(t)=>uttara.frame(t,.5)',t)
+            page.screenshot(path=out/f'{label}-{t}.jpg',type='jpeg',quality=88,timeout=70000)
+        page.evaluate('uttara.frame(18,.5)')
+        orig=page.evaluate('uttara.state')
+        page.get_by_role('button',name='Explore').click()
+        page.wait_for_function('uttara.state.detached')
+        page.locator('canvas').focus()
+        page.keyboard.press('ArrowLeft')
+        page.wait_for_function('(x)=>uttara.state.camera[0]!==x',arg=orig['camera'][0])
+        page.locator('#light').fill('1')
+        page.wait_for_function('uttara.state.light===1')
+        changed=page.evaluate('uttara.state')
+        assert changed['time']==orig['time']==18 and changed['camera']!=orig['camera'] and not changed['playing']
+        page.screenshot(path=out/f'{label}-18-orbit-night.jpg',type='jpeg',quality=88,timeout=70000)
+        page.get_by_role('button',name='Rejoin').click()
+        page.wait_for_function('!uttara.state.detached')
+        page.wait_for_function('(x)=>Math.abs(uttara.state.camera[0]-x)<1e-6',arg=orig['camera'][0])
+        assert page.evaluate('uttara.state.time')==18
+        assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
+        page.get_by_role('button',name='About the scene').click()
+        assert page.get_by_role('dialog').is_visible()
+        page.get_by_role('button',name='Close').click()
+        assert not page.get_by_role('dialog').is_visible()
+        assert not messages,messages
+        record[label]={'viewport':[w,h],'standaloneOffline':offline,'captureSeconds':[0,8,18,28,39.96] if label=='desktop' else [18],
+                       'pauseOrbitRelightRejoin':True,'errors':messages,'counts':orig['stats']}
+        page.close()
+    (out/'browser.json').write_text(json.dumps(record,indent=2)+'\n')
+    print(json.dumps(record))
