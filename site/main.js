@@ -55,7 +55,7 @@ function render(){
   position();world.render(cam,t,lightValue,focus);dirty=false;ui()
 }
 function animate(now){
-  const dt=last?clamp((now-last)/1000,0,.20):0
+  const dt=last&&!document.hidden?Math.max(0,(now-last)/1000):0
   last=now
   if(playing&&!detached){t=Math.min(end,t+dt);if(t===end)playing=false;dirty=true}
   if(dirty)render()
@@ -126,6 +126,7 @@ async function start(){
     }
   })
   addEventListener('resize',resize)
+  document.addEventListener('visibilitychange',()=>{last=0})
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();status.hidden=false;status.textContent='The graphics session stopped. Reload to reopen Uttara.';playing=false})
   const capture=new URLSearchParams(location.search).has('capture')
   if(capture)playing=false

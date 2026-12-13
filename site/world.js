@@ -434,7 +434,7 @@ export function build(world,renderer,small,skyTexture,metro){
   sun.castShadow=!small;sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.0001;sun.shadow.normalBias=.37
   const sc=sun.shadow.camera;Object.assign(sc,{left:-230,right:230,top:230,bottom:-230,near:2,far:1050});sc.updateProjectionMatrix()
   if(!small){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap}
-  const floor=new T.Mesh(new T.PlaneGeometry(40000,40000),ground)
+  const floor=new T.Mesh(new T.PlaneGeometry(40000,40000,160,160),ground)
   floor.rotation.x=-Math.PI/2;floor.position.y=-.035;floor.receiveShadow=true;scene.add(floor)
   groundMask(world,small)
   const parks=new Batch()
