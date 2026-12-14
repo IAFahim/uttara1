@@ -6,3 +6,6 @@
 - **Sky:** [Industrial Sunset (Pure Sky)](https://polyhaven.com/a/industrial_sunset_puresky) by Sergej Majboroda and Jarod Guest, [Poly Haven CC0](https://polyhaven.com/license), using [Perth’s pinned portable grade](https://github.com/elcronos/perth-synthetic-reality/blob/6ce2c86cae85772dccbfe506d787943fdc86a80c/portable/sky.jpg). This sky is not presented as a photograph taken in Uttara. No Perth terrain, map, scene or landmark assets were used.
 - **Renderer:** Three.js and Reflector 0.180.0, [MIT](https://github.com/mrdoob/three.js/blob/r180/LICENSE), included in the build.
 - **Film audio:** original synthesized stereo ambience, not field audio or licensed recordings.
+
+- **Street evidence:** [Uttara street evidence at fe38e591](https://github.com/IAFahim/uttara/blob/fe38e591413acc59f203ba474d3c16248a12a406/data/street-evidence.md), ODbL 1.0. Ground-level shop associations guide modeled façades; door positions, construction examples and pedestrians are illustrative.
+- **Uttara North form:** [DMTCL Line 6 EIA, Table 3-4](https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-dmtcl/2024/12/df4dd85b896a4d5789732401a0ddf2f9.pdf#page=71) and the [separate Dhaka Metro Train viewer](https://iafahim.github.io/dhaka-metro-train/) are references. No private Metro source, GLB, or third-party photos are included.

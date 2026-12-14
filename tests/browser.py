@@ -39,6 +39,24 @@ with sync_playwright() as pw:
         page.wait_for_function('!uttara.state.detached')
         page.wait_for_function('(x)=>Math.abs(uttara.state.camera[0]-x)<1e-6',arg=orig['camera'][0])
         assert page.evaluate('uttara.state.time')==18
+        page.evaluate('uttara.frame(18,.5)')
+        page.wait_for_function('uttara.state.light===.5')
+        for i, name in enumerate(['Lakefront buildings','Construction site','Metro entrances','Neighborhood shops']):
+            page.get_by_role('button',name='Street views').click()
+            assert page.get_by_role('dialog').is_visible()
+            page.get_by_role('button',name=name).click()
+            page.wait_for_function('(i)=>uttara.state.detached && uttara.state.detail===i',arg=i)
+            assert page.evaluate('uttara.state.time')==18
+            page.wait_for_function('(name)=>document.querySelector("#chapter").textContent===name',arg=name)
+            page.screenshot(path=out/f'{label}-detail-{i}.jpg',type='jpeg',quality=90,timeout=70000)
+            page.get_by_role('button',name='Rejoin').click()
+            page.wait_for_function('!uttara.state.detached && uttara.state.detail===-1')
+        if label=='desktop':
+            for i, yaw in enumerate([.66,.72,.78,.80,.82,.88,.94]):
+                page.evaluate('(a)=>uttara.frame(14,.5,a)',yaw)
+                page.screenshot(path=out/f'bridge-{i}.jpg',type='jpeg',quality=92,timeout=70000)
+        assert orig['stats']['entrances']>66000 and orig['stats']['recessedEntrances']>4400
+        assert orig['stats']['worksites']>=3 and orig['stats']['streetLamps']>=90 and orig['stats']['metroStairBays']==3 and orig['stats']['metroPlatformStairs']==2
         assert page.evaluate('document.documentElement.scrollWidth===innerWidth')
         page.get_by_role('button',name='About the scene').click()
         assert page.get_by_role('dialog').is_visible()
@@ -46,7 +64,7 @@ with sync_playwright() as pw:
         assert not page.get_by_role('dialog').is_visible()
         assert not messages,messages
         record[label]={'viewport':[w,h],'standaloneOffline':offline,'captureSeconds':[0,8,18,28,39.96] if label=='desktop' else [18],
-                       'pauseOrbitRelightRejoin':True,'errors':messages,'counts':orig['stats']}
+                       'pauseOrbitRelightRejoin':True,'streetViews':4,'errors':messages,'counts':orig['stats']}
         page.close()
     (out/'browser.json').write_text(json.dumps(record,indent=2)+'\n')
     print(json.dumps(record))

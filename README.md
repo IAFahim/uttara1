@@ -2,15 +2,17 @@
 
 A continuous 40-second 3D flight across Uttara, Dhaka. Start over the lake, pass Gausul Azam Avenue and Sonargaon Janapath, then bank west toward Diabari and the elevated MRT Line 6 at Uttara North. This is separate from the older Uttara city and standalone-building projects.
 
-The camera and simulation are independent. Pause at 00:18, choose **Explore**, orbit, move the light to night, and choose **Rejoin**. The water, cars, and metro stay at the same simulation time. No account, Google tiles or API key is needed at runtime.
+The camera and simulation are independent. **Street views** opens lakefront, construction, station and neighborhood shop close-ups without advancing the simulation. Pause at 00:18, choose **Explore**, orbit, move the light to night, and choose **Rejoin**. The water, cars, and metro stay at the same simulation time. No account, Google tiles or API key is needed at runtime.
 
 ## Run
 
-Requires Python 3 to build and a recent WebGL 2 browser for playback.
+Requires Python 3.11+ and Shapely 2.2.0 to build and a recent WebGL 2 browser for playback.
 
 ```sh
+python -m pip install shapely==2.2.0
 python tools/bootstrap.py
 python tests/map.py
+python tests/roads.py
 python -m http.server 8783 --bind 127.0.0.1 --directory site
 ```
 
@@ -28,6 +30,12 @@ python tools/standalone.py Uttara-Northern-Light.html
 - **Reconstructed:** Architectural detail, untagged building heights, station elevations and roofs, traffic and train movements, landscaping, water level, and materials. The train is animation, not live service. Footprints are not survey-grade; illustrative façades do not identify specific properties. No Google Maps or Street View imagery was copied.
 
 See [credits, IDs and limitations](CREDITS.md). Counts describe the complete study window, not one camera frame.
+
+## Streets and buildings
+
+Road ribbons, intersections, markings and pavement are clipped into mutually exclusive surfaces by grade before rendering. A shorter depth range stabilizes shallow views; markings no longer float above overlapping quads. The two Gausul Azam bridge joints share the approach surface. Road widths, sidewalk details and markings are illustrative.
+
+Ordinary mapped buildings get an estimated ground-level entrance; buildings along the close-up corridors get actual recessed door geometry. Parks, three illustrative construction plots, pedestrians, shops and balcony detail are designed for the scene. OSM shop associations influence storefront form but are not a claim about actual signage, tenants or entrances. Full navigable building interiors are not included. The North station uses public DMTCL dimensions and a native lightweight model with connected median, concourse and platform stairs; it does not vendor the separate Metro Train model.
 
 ## Film pipeline
 

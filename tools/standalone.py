@@ -28,6 +28,8 @@ script=[
     "const world="+module(read("world.js"),[("./vendor/three.module.min.js","three"),("./vendor/Reflector.js","reflector")]),
     "window.uttaraAssets="+js({
         "uttara.json":url("data/uttara.json","application/gzip",True),
+        "street-evidence.json":url("data/street-evidence.json","application/gzip",True),
+        "roads.json":url("data/roads.json","application/gzip",True),
         "metro.json":url("data/metro.json","application/json"),
         "sky.jpg":url("data/sky.jpg","image/jpeg")})+";",
     "const app="+module(read("main.js"),[("./vendor/three.module.min.js","three"),("./world.js","world")]),

@@ -8,6 +8,12 @@ const places=[
   ['Gausul Azam Avenue','A bridge joins two banks'],
   ['Sonargaon Janapath','The avenue rises above the lake'],
   ['Diabari · MRT 6','An elevated arrival at Uttara North']]
+const closeups=[
+  ['Lakefront buildings',[1417,14,507],[1376,7,547]],
+  ['Construction site',[1382,15,706],[1362,4,696]],
+  ['Metro entrances',[-1184,4.2,596],[-1177,4.4,631]],
+  ['Neighborhood shops',[1328,4.2,807],[1336,3.2,819]]
+]
 const keys=[
   [0,1343,110,-58,1422,11,324],
   [5,1388,68,215,1402,8,484],
@@ -26,8 +32,8 @@ const fmt=n=>`00:${String(Math.floor(n)).padStart(2,'0')}`
 const commands=[...document.querySelectorAll('[data-shot]')]
 const preset=new URLSearchParams(location.search).get('quality')
 const isMobile=preset==='fast'||(preset!=='film'&&(innerWidth<730||navigator.hardwareConcurrency<=4))
-let world,renderer,dirty=true,last=0,t=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,detached=false
-const cam=new T.PerspectiveCamera(53,1,.7,20000), focus=new T.Vector3(), orb=new T.Spherical(), offset=new T.Vector3()
+let world,renderer,dirty=true,last=0,t=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,detached=false,detail=-1
+const cam=new T.PerspectiveCamera(53,1,5,17000), focus=new T.Vector3(), orb=new T.Spherical(), offset=new T.Vector3()
 let lightValue=Number(light.value)
 function resize(){
   const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false)
@@ -38,15 +44,18 @@ function ui(){
   for(let i=0;i<shots.length;i++)if(t>=shots[i])chapter=i
   commands.forEach((b,i)=>b.setAttribute('aria-current',String(i===chapter)))
   q('chapter-no').textContent=String(chapter+1).padStart(2,'0')
-  q('chapter').textContent=detached?'Free camera':places[chapter][0]
+  q('chapter').textContent=detail>=0?closeups[detail][0]:detached?'Free camera':places[chapter][0]
   q('subtitle').textContent=detached?'World paused · drag or use arrow keys':places[chapter][1]
-  slider.value=t;clock.value=fmt(t)
+  slider.value=t;clock.value=fmt(t);light.value=lightValue
   play.textContent=playing?'Ⅱ':'▶';play.setAttribute('aria-label',playing?'Pause flight':'Play flight')
   play.title=playing?'Pause flight (Space)':'Play flight (Space)'
   explore.setAttribute('aria-pressed',String(detached));explore.textContent=detached?'Rejoin':'Explore'
   document.body.classList.toggle('exploring',detached)
+  document.body.classList.toggle('detail-view',detail>=0)
 }
 function position(){
+  const near=detail>=0?1:5
+  if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
   if(!detached){flight.getPoint(t/end,cam.position);look.getPoint(t/end,focus)}
   else cam.position.copy(offset.setFromSpherical(orb).add(focus))
   cam.lookAt(focus)
@@ -61,14 +70,19 @@ function animate(now){
   if(dirty)render()
   requestAnimationFrame(animate)
 }
-function seek(value){t=clamp(Number(value),0,end);detached=false;dirty=true}
+function seek(value){t=clamp(Number(value),0,end);detached=false;detail=-1;dirty=true}
+function openDetail(i){
+  const [,eye,target]=closeups[i]
+  focus.copy(v(...target));orb.setFromVector3(v(...eye).sub(focus))
+  detail=i;detached=true;playing=false;dirty=true
+}
 function togglePlay(){
-  if(detached){detached=false;playing=true}
+  if(detached){detached=false;detail=-1;playing=true}
   else{if(t>=end)t=0;playing=!playing}
   dirty=true
 }
 function toggleExplore(){
-  if(detached)detached=false
+  if(detached){detached=false;detail=-1}
   else{position();orb.setFromVector3(cam.position.clone().sub(focus));detached=true;playing=false}
   dirty=true
 }
@@ -94,28 +108,36 @@ function pointerMove(e){
 function pointerUp(e){pointers.delete(e.pointerId);pinch=0}
 async function start(){
   const asset=name=>window.uttaraAssets?.[name]??'./data/'+name
-  const res=await fetch(asset('uttara.json'))
-  if(!res.ok)throw Error('Map data could not load.')
-  const data=window.uttaraAssets?await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json():await res.json()
-  const [metro,sky]=await Promise.all([fetch(asset('metro.json')).then(r=>{if(!r.ok)throw Error('Metro data unavailable');return r.json()}),new T.TextureLoader().loadAsync(asset('sky.jpg'))])
+  async function readMap(name){
+    const res=await fetch(asset(name))
+    if(!res.ok)throw Error('Map data could not load: '+name)
+    return window.uttaraAssets?new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json():res.json()
+  }
+  const [data,roads,shops,metro,sky]=await Promise.all([readMap('uttara.json'),readMap('roads.json'),readMap('street-evidence.json'),
+    fetch(asset('metro.json')).then(r=>{if(!r.ok)throw Error('Metro data unavailable');return r.json()}),
+    new T.TextureLoader().loadAsync(asset('sky.jpg'))])
   sky.colorSpace=T.SRGBColorSpace
   renderer=new T.WebGLRenderer({canvas,antialias:!isMobile,alpha:false,preserveDrawingBuffer:new URLSearchParams(location.search).has('capture'),powerPreference:'high-performance'})
   renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.3:1.65));renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.04
   resize()
-  world=build(data,renderer,isMobile,sky,metro)
+  world=build(data,renderer,isMobile,sky,metro,roads,shops)
   play.addEventListener('click',togglePlay)
   explore.addEventListener('click',toggleExplore)
   slider.addEventListener('input',()=>{playing=false;seek(slider.value)})
   light.addEventListener('input',()=>{lightValue=Number(light.value);dirty=true})
   commands.forEach(btn=>btn.addEventListener('click',()=>seek(btn.dataset.shot)))
   q('about').addEventListener('click',()=>q('credits').showModal())
+  q('street').addEventListener('click',()=>q('street-views').showModal())
+  for(const button of document.querySelectorAll('[data-detail]'))button.addEventListener('click',()=>{
+    q('street-views').close();openDetail(Number(button.dataset.detail));canvas.focus({preventScroll:true})
+  })
   canvas.addEventListener('pointerdown',pointerDown)
   canvas.addEventListener('pointermove',pointerMove)
   for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,pointerUp)
   canvas.addEventListener('wheel',e=>{e.preventDefault();if(!detached)toggleExplore();zoom(Math.exp(clamp(e.deltaY,-200,200)*.003))},{passive:false})
   addEventListener('keydown',e=>{
-    if(e.altKey||e.metaKey||e.ctrlKey||q('credits').open||['INPUT','BUTTON','A'].includes(document.activeElement?.tagName))return
+    if(e.altKey||e.metaKey||e.ctrlKey||q('credits').open||q('street-views').open||['INPUT','BUTTON','A'].includes(document.activeElement?.tagName))return
     if(e.code==='Space'){e.preventDefault();togglePlay()}
     else if(e.code==='KeyE')toggleExplore()
     else if(detached){
@@ -132,8 +154,8 @@ async function start(){
   if(capture)playing=false
   render();status.hidden=true
   window.uttara={
-    get state(){return {time:t,light:lightValue,detached,playing,camera:cam.position.toArray(),stats:world.stats}},
-    ...(capture?{frame(time,lighting=.5,orbit=0){
+    get state(){return {time:t,light:lightValue,detached,detail,playing,camera:cam.position.toArray(),stats:world.stats}},
+    ...(capture?{closeup(i){openDetail(i);render()},frame(time,lighting=.5,orbit=0){
       playing=false;seek(time);lightValue=clamp(lighting,0,1)
       if(orbit){toggleExplore();rotate(orbit,0)}
       render()
