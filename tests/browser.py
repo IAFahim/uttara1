@@ -49,6 +49,18 @@ with sync_playwright() as pw:
             assert page.evaluate('uttara.state.time')==18
             page.wait_for_function('(name)=>document.querySelector("#chapter").textContent===name',arg=name)
             page.screenshot(path=out/f'{label}-detail-{i}.jpg',type='jpeg',quality=90,timeout=70000)
+            if name=='Neighborhood shops':
+                target=[1336,3.2,-819]
+                distance='target=>Math.hypot(...uttara.state.camera.map((v,i)=>v-target[i]))'
+                initial=page.evaluate(distance,target)
+                if label=='desktop':
+                    page.keyboard.press('Equal')
+                else:
+                    page.locator('canvas').dispatch_event('wheel',{'deltaY':-60})
+                page.wait_for_function('p=>p.before!==Math.hypot(...uttara.state.camera.map((v,i)=>v-p.target[i]))',arg={'before':initial,'target':target})
+                after=page.evaluate(distance,target)
+                assert 10<=after<initial, (label,initial,after)
+                page.screenshot(path=out/f'{label}-shops-zoomed.jpg',type='jpeg',quality=90,timeout=70000)
             page.get_by_role('button',name='Rejoin').click()
             page.wait_for_function('!uttara.state.detached && uttara.state.detail===-1')
         if label=='desktop':
@@ -64,7 +76,7 @@ with sync_playwright() as pw:
         assert not page.get_by_role('dialog').is_visible()
         assert not messages,messages
         record[label]={'viewport':[w,h],'standaloneOffline':offline,'captureSeconds':[0,8,18,28,39.96] if label=='desktop' else [18],
-                       'pauseOrbitRelightRejoin':True,'streetViews':4,'errors':messages,'counts':orig['stats']}
+                       'pauseOrbitRelightRejoin':True,'streetViews':4,'shopsZoomMeters':[initial,after],'errors':messages,'counts':orig['stats']}
         page.close()
     (out/'browser.json').write_text(json.dumps(record,indent=2)+'\n')
     print(json.dumps(record))

@@ -12,7 +12,7 @@ const closeups=[
   ['Lakefront buildings',[1417,14,507],[1376,7,547]],
   ['Construction site',[1382,15,706],[1362,4,696]],
   ['Metro entrances',[-1184,4.2,596],[-1177,4.4,631]],
-  ['Neighborhood shops',[1328,4.2,807],[1336,3.2,819]]
+  ['Neighborhood shops',[1328,4.2,807],[1336,3.2,819],10]
 ]
 const keys=[
   [0,1343,110,-58,1422,11,324],
@@ -87,7 +87,7 @@ function toggleExplore(){
   dirty=true
 }
 function rotate(x,y){orb.theta-=x;orb.phi=clamp(orb.phi-y,.13,1.535);dirty=true}
-function zoom(scale){orb.radius=clamp(orb.radius*scale,24,3300);dirty=true}
+function zoom(scale){orb.radius=clamp(orb.radius*scale,closeups[detail]?.[3]??24,3300);dirty=true}
 const pointers=new Map()
 let pinch=0
 function pointerDown(e){
