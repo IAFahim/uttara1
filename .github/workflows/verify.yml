@@ -1,0 +1,27 @@
+name: Verify Uttara viewer
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify pinned inputs and geography
+        run: |
+          python3 -m pip install shapely==2.2.0
+          python3 tools/bootstrap.py
+          python3 tests/map.py
+          python3 tests/roads.py
+          node --check site/main.js
+          node --check site/world.js
+          node tests/geometry.mjs
+      - name: Package offline viewer
+        run: python3 tools/standalone.py Uttara-Northern-Light.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Uttara-Northern-Light
+          path: Uttara-Northern-Light.html
